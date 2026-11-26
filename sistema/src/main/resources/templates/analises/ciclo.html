@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Ciclo do cliente')}"></head>
+<body>
+<nav th:replace="~{fragments :: menu}"></nav>
+<main>
+    <h1>Ciclo do cliente</h1>
+    <p class="sub">A régua única para dizer em que momento cada cliente está.</p>
+
+    <details class="explica">
+        <summary>Como ler: as regras do ciclo</summary>
+        <p><b>Novo → Em observação → Recorrente</b> (ou <b>Compra única confirmada</b>).</p>
+        <p><b>Compra</b> é um dia com pedido faturado; dois pedidos no mesmo dia contam uma vez.
+            <b>Ciclo</b> é a mediana dos dias entre as compras do cliente (a mediana não se deixa levar por um intervalo
+            fora do comum). <b>Compra esperada</b> = última compra + ciclo, com uma <b>janela</b> de 7 dias para cada lado.</p>
+        <p><span class="tag amarelo">Em observação</span> 1 compra há menos de 90 dias: ainda não dá para saber se volta.
+            <span class="tag cinza">Compra única confirmada</span> 1 compra e 90 dias ou mais sem voltar.
+            <span class="tag verde">Recorrente no prazo</span> a janela ainda não abriu.
+            <span class="tag azul">Recorrente na janela</span> é a hora de oferecer.
+            <span class="tag amarelo">Recorrente atrasado</span> passou da janela sem comprar.
+            <span class="tag vermelho">Risco de churn</span> 2,5 ciclos ou mais sem comprar.</p>
+        <p>No banco: view <code>vw_ciclo_cliente</code> (LAG para os intervalos e PERCENTILE_CONT para a mediana).</p>
+    </details>
+
+    <form class="barra" method="get">
+        <input type="hidden" name="situacao" th:value="${situacao}">
+        <label th:replace="~{fragments :: selRep}"></label>
+        <a class="botao claro" th:if="${situacao != ''}" th:href="@{/analises/ciclo(rep=${rep})}">Ver todas as situações</a>
+    </form>
+
+    <div class="grade">
+        <a class="indicador" th:each="r : ${resumo}" th:classappend="${r.situacao == situacao} ? 'ativo'"
+           th:href="@{/analises/ciclo(situacao=${r.situacao},rep=${rep})}">
+            <div class="rotulo"><span class="tag" th:classappend="${@fmt.cor(r.situacao)}" th:text="${r.situacao}"></span></div>
+            <div class="valor" th:text="${r.clientes}"></div>
+            <div class="nota" th:text="${@fmt.moeda(r.valor)} + ' já comprados'"></div>
+        </a>
+    </div>
+
+    <div class="cartao rolagem">
+        <table>
+            <thead><tr><th>Cliente</th><th>Situação</th><th class="n">Compras</th><th class="n">Ciclo</th><th>Última compra</th>
+                <th class="n">Dias sem comprar</th><th>Compra esperada</th><th class="n">Ticket médio</th>
+                <th th:if="${eu.gestor}">Representante</th></tr></thead>
+            <tbody>
+            <tr th:each="l : ${linhas}">
+                <td><a th:href="@{/clientes/{id}(id=${l.cliente_id})}" th:text="${l.razao_social}"></a>
+                    <div class="nota" th:text="${l.cidade} + '/' + ${l.uf}"></div></td>
+                <td><span class="tag" th:classappend="${@fmt.cor(l.situacao)}" th:text="${l.situacao}"></span></td>
+                <td class="n" th:text="${l.compras}"></td>
+                <td class="n" th:text="${l.ciclo_dias != null} ? ${l.ciclo_dias} + ' dias' : '-'"></td>
+                <td th:text="${@fmt.data(l.ultima_compra)}"></td>
+                <td class="n" th:text="${l.dias_sem_comprar != null} ? ${l.dias_sem_comprar} : '-'"></td>
+                <td th:text="${@fmt.data(l.compra_esperada)}"></td>
+                <td class="n" th:text="${@fmt.moeda(l.ticket_medio)}"></td>
+                <td th:if="${eu.gestor}" th:text="${l.representante}"></td>
+            </tr>
+            </tbody>
+        </table>
+        <div class="vazio" th:if="${#lists.isEmpty(linhas)}">Nenhum cliente nesta situação.</div>
+    </div>
+</main>
+</body>
+</html>

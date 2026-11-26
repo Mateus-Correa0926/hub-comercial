@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Clientes')}"></head>
+<body>
+<nav th:replace="~{fragments :: menu}"></nav>
+<main>
+    <h1>Clientes</h1>
+    <p class="sub" th:text="${#lists.size(clientes)} + ' cliente(s)'"></p>
+    <div th:replace="~{fragments :: mensagens}"></div>
+
+    <form class="barra" method="get">
+        <label>Buscar <input type="text" name="busca" th:value="${busca}" placeholder="nome, CNPJ ou cidade"></label>
+        <label th:replace="~{fragments :: selRep}"></label>
+        <button class="botao claro" type="submit">Filtrar</button>
+        <a class="botao empurra" th:href="@{/clientes/novo}">Novo cliente</a>
+    </form>
+
+    <div class="cartao rolagem">
+        <table>
+            <thead><tr><th>Cliente</th><th>CNPJ</th><th>Cidade</th><th>Telefone</th><th>Representante</th><th>Situação</th><th></th></tr></thead>
+            <tbody>
+            <tr th:each="c : ${clientes}">
+                <td><a th:href="@{/clientes/{id}(id=${c.id})}" th:text="${c.razaoSocial}"></a></td>
+                <td th:text="${@fmt.cnpj(c.cnpj)}"></td>
+                <td th:text="${c.cidade} + '/' + ${c.uf}"></td>
+                <td th:text="${c.telefone}"></td>
+                <td th:text="${c.representante.nome}"></td>
+                <td><span class="tag" th:classappend="${c.ativo} ? 'verde' : 'cinza'" th:text="${c.ativo} ? 'Ativo' : 'Inativo'"></span></td>
+                <td class="n">
+                    <a class="botao claro mini" th:href="@{/clientes/{id}/editar(id=${c.id})}">Editar</a>
+                    <form class="inline" th:if="${eu.gestor}" th:action="@{/clientes/{id}/excluir(id=${c.id})}" method="post"
+                          onsubmit="return confirm('Excluir este cliente?')">
+                        <button class="botao perigo mini" type="submit">Excluir</button>
+                    </form>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+        <div class="vazio" th:if="${#lists.isEmpty(clientes)}">Nenhum cliente encontrado.</div>
+    </div>
+</main>
+</body>
+</html>

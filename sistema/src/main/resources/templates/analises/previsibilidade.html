@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Previsibilidade')}"></head>
+<body>
+<nav th:replace="~{fragments :: menu}"></nav>
+<main>
+    <h1>Previsibilidade de recompra</h1>
+    <p class="sub">Quando cada cliente deve voltar a comprar cada produto, e quanto dá para confiar nessa previsão.</p>
+
+    <details class="explica">
+        <summary>Como ler: a estatística por trás da previsão</summary>
+        <p>A unidade é o par <b>cliente × produto</b>, a partir de 3 compras. Para cada par o banco calcula:</p>
+        <p><b>Intervalo</b>: mediana dos dias entre as compras. <b>Lote</b>: mediana da quantidade comprada.
+            <b>CV</b> (coeficiente de variação) = desvio-padrão ÷ média: quanto menor, mais regular o cliente.
+            Um CV de 0,20 é um cliente que compra "como um relógio"; acima de 0,90 não há ritmo.</p>
+        <p><span class="tag verde">FORTE</span> 6+ compras, CV do intervalo até 0,60, CV do lote até 0,50 e cliente ativo em 180 dias.
+            <span class="tag amarelo">MODERADA</span> 4+ compras, CV do intervalo até 0,90 e cliente ativo em 365 dias.
+            <span class="tag vermelho">FRACA</span> o restante: só acompanhar.</p>
+        <p><b>Próxima compra</b> = última compra + intervalo, com faixa de ± 1 desvio-padrão.
+            <b>Ação sugerida</b>: PROGRAMAR (ritmo e lote regulares: dá para programar a entrega), ACORDO (lote regular e
+            valor alto: vale negociar contrato), ESTOQUE POR COBERTURA (manter estoque para atender) e SOB PEDIDO
+            (sem ritmo: comprar só quando pedirem).</p>
+        <p>No banco: função <code>fn_previsibilidade</code> (devolve uma tabela), com LAG, STDEV e PERCENTILE_CONT.</p>
+    </details>
+
+    <form class="barra" method="get">
+        <label>Evidência
+            <select name="evidencia" onchange="this.form.submit()">
+                <option value="">Todas</option>
+                <option th:each="e : ${#strings.arraySplit('FORTE,MODERADA,FRACA', ',')}" th:value="${e}" th:text="${e}" th:selected="${e == evidencia}"></option>
+            </select>
+        </label>
+        <label>Situação
+            <select name="situacao" onchange="this.form.submit()">
+                <option value="">Todas</option>
+                <option th:each="s : ${#strings.arraySplit('NA JANELA,ATRASADA,NO PRAZO,PARADA', ',')}" th:value="${s}" th:text="${s}" th:selected="${s == situacao}"></option>
+            </select>
+        </label>
+        <label th:replace="~{fragments :: selRep}"></label>
+    </form>
+
+    <div class="grade">
+        <a class="indicador" th:each="r : ${resumo}" th:classappend="${r.evidencia == evidencia} ? 'ativo'"
+           th:href="@{/analises/previsibilidade(evidencia=${r.evidencia},rep=${rep})}">
+            <div class="rotulo"><span class="tag" th:classappend="${@fmt.cor(r.evidencia)}" th:text="${r.evidencia}"></span></div>
+            <div class="valor" th:text="${r.pares} + ' pares'"></div>
+            <div class="nota" th:text="${r.para_abordar} + ' para abordar agora · um lote de cada = ' + ${@fmt.moeda(r.valor_lote)}"></div>
+        </a>
+    </div>
+
+    <div class="cartao rolagem">
+        <table>
+            <thead><tr><th>Cliente</th><th>Produto</th><th>Evidência</th><th class="n">Compras</th><th class="n">A cada</th>
+                <th class="n">CV intervalo</th><th class="n">Lote</th><th class="n">CV lote</th><th>Última</th>
+                <th>Próxima (faixa)</th><th>Situação</th><th>Ação sugerida</th><th class="n">Valor do lote</th></tr></thead>
+            <tbody>
+            <tr th:each="l : ${linhas}">
+                <td><a th:href="@{/clientes/{id}(id=${l.cliente_id})}" th:text="${l.cliente}"></a>
+                    <div class="nota" th:if="${eu.gestor}" th:text="${l.representante}"></div></td>
+                <td th:text="${l.produto}"></td>
+                <td><span class="tag" th:classappend="${@fmt.cor(l.evidencia)}" th:text="${l.evidencia}"></span></td>
+                <td class="n" th:text="${l.compras}"></td>
+                <td class="n" th:text="${l.intervalo_dias} + ' d'"></td>
+                <td class="n" th:text="${@fmt.dec(l.cv_intervalo)}"></td>
+                <td class="n" th:text="${@fmt.num(l.lote)}"></td>
+                <td class="n" th:text="${@fmt.dec(l.cv_lote)}"></td>
+                <td th:text="${@fmt.data(l.ultima_compra)}"></td>
+                <td><b th:text="${@fmt.data(l.proxima_compra)}"></b>
+                    <div class="nota" th:text="${@fmt.data(l.faixa_inicio)} + ' a ' + ${@fmt.data(l.faixa_fim)}"></div></td>
+                <td><span class="tag" th:classappend="${@fmt.cor(l.situacao)}" th:text="${l.situacao}"></span></td>
+                <td th:text="${l.acao}"></td>
+                <td class="n" th:text="${@fmt.moeda(l.valor_lote)}"></td>
+            </tr>
+            </tbody>
+        </table>
+        <div class="vazio" th:if="${#lists.isEmpty(linhas)}">Nenhum par para os filtros escolhidos.</div>
+    </div>
+</main>
+</body>
+</html>

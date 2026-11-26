@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Usuário')}"></head>
+<body>
+<nav th:replace="~{fragments :: menu}"></nav>
+<main>
+    <h1 th:text="${usuario.id == null} ? 'Novo usuário' : 'Editar usuário'"></h1>
+    <p class="sub">Perfil GESTOR vê tudo. Perfil RCA vê só a carteira do representante ao qual está ligado.</p>
+    <div th:replace="~{fragments :: mensagens}"></div>
+
+    <form class="cartao form" th:action="@{/usuarios/salvar}" th:object="${usuario}" method="post">
+        <input type="hidden" th:field="*{id}">
+        <div class="aviso erro" th:if="${#fields.hasGlobalErrors()}">
+            <div th:each="e : ${#fields.globalErrors()}" th:text="${e}"></div>
+        </div>
+        <div class="linha">
+            <label>Nome <input type="text" th:field="*{nome}">
+                <span class="erro-campo" th:errors="*{nome}"></span></label>
+            <label>E-mail <input type="email" th:field="*{email}">
+                <span class="erro-campo" th:errors="*{email}"></span></label>
+        </div>
+        <div class="linha">
+            <label>Login <input type="text" th:field="*{login}">
+                <span class="erro-campo" th:errors="*{login}"></span></label>
+            <label><span th:text="${usuario.id == null} ? 'Senha' : 'Nova senha (em branco mantém a atual)'"></span>
+                <input type="password" name="senha" minlength="6" autocomplete="new-password"></label>
+        </div>
+        <label>Lembrete de senha <input type="text" th:field="*{lembreteSenha}"></label>
+        <div class="linha">
+            <label>Perfil
+                <select th:field="*{perfil}">
+                    <option value="RCA">RCA (representante)</option>
+                    <option value="GESTOR">GESTOR</option>
+                </select>
+            </label>
+            <label>Representante (obrigatório para RCA)
+                <select name="representanteId">
+                    <option value="">Nenhum</option>
+                    <option th:each="r : ${representantes}" th:value="${r.id}" th:text="${r.nome}"
+                            th:selected="${repId != null and repId == r.id}"></option>
+                </select>
+            </label>
+        </div>
+        <label class="marcar">
+            <input type="checkbox" name="ativoMarcado" value="true" th:checked="${usuario.id == null or usuario.ativo}"> Acesso liberado
+        </label>
+        <button class="botao" type="submit">Salvar</button>
+        <a class="botao claro" th:href="@{/usuarios}">Cancelar</a>
+    </form>
+</main>
+</body>
+</html>

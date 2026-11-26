@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Erro · Hub Comercial</title>
+    <link rel="stylesheet" th:href="@{/css/hub.css}">
+</head>
+<body class="fora">
+<div class="caixa">
+    <h1 th:text="${status == 403} ? 'Acesso negado' : (${status == 404} ? 'Página não encontrada' : 'Algo deu errado')">Erro</h1>
+    <p class="sub" th:text="${status == 403} ? 'O seu perfil não tem permissão para esta tela ou este registro.' : ${message}"></p>
+    <a class="botao" th:href="@{/}">Voltar para o início</a>
+</div>
+</body>
+</html>

@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Meu perfil')}"></head>
+<body>
+<nav th:replace="~{fragments :: menu}"></nav>
+<main>
+    <h1>Meu perfil</h1>
+    <p class="sub">Login <b th:text="${usuario.login}"></b> · perfil <b th:text="${usuario.perfil}"></b></p>
+    <div th:replace="~{fragments :: mensagens}"></div>
+
+    <form class="cartao form" th:action="@{/perfil}" method="post">
+        <div class="linha">
+            <label>Nome <input type="text" name="nome" th:value="${usuario.nome}" required></label>
+            <label>E-mail <input type="email" name="email" th:value="${usuario.email}" required></label>
+        </div>
+        <label>Lembrete de senha <input type="text" name="lembreteSenha" th:value="${usuario.lembreteSenha}"></label>
+        <h2 style="margin-top:10px">Trocar a senha (opcional)</h2>
+        <div class="linha">
+            <label>Senha atual <input type="password" name="senhaAtual"></label>
+            <label>Nova senha <input type="password" name="novaSenha" minlength="6"></label>
+        </div>
+        <button class="botao" type="submit">Salvar</button>
+    </form>
+</main>
+</body>
+</html>

@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Orçamentos e pedidos')}"></head>
+<body>
+<nav th:replace="~{fragments :: menu}"></nav>
+<main>
+    <h1>Orçamentos e pedidos</h1>
+    <p class="sub">Todo pedido nasce como orçamento. Ao faturar, vira venda e baixa o estoque. Mostrando até 200, do mais novo para o mais antigo.</p>
+    <div th:replace="~{fragments :: mensagens}"></div>
+
+    <form class="barra" method="get">
+        <label>Status
+            <select name="status" onchange="this.form.submit()">
+                <option value="">Todos</option>
+                <option value="ORCAMENTO" th:selected="${status == 'ORCAMENTO'}">Orçamento em aberto</option>
+                <option value="FATURADO" th:selected="${status == 'FATURADO'}">Faturado</option>
+                <option value="CANCELADO" th:selected="${status == 'CANCELADO'}">Cancelado</option>
+            </select>
+        </label>
+        <label th:replace="~{fragments :: selRep}"></label>
+        <a class="botao empurra" th:href="@{/pedidos/novo}">Novo orçamento</a>
+    </form>
+
+    <div class="cartao rolagem">
+        <table>
+            <thead><tr><th>Nº</th><th>Cliente</th><th>Representante</th><th>Orçado em</th><th>Faturado em</th><th>Status</th><th class="n">Valor</th></tr></thead>
+            <tbody>
+            <tr th:each="p : ${pedidos}">
+                <td><a th:href="@{/pedidos/{id}(id=${p.id})}" th:text="${p.id}"></a></td>
+                <td><a th:href="@{/clientes/{id}(id=${p.cliente.id})}" th:text="${p.cliente.razaoSocial}"></a></td>
+                <td th:text="${p.cliente.representante.nome}"></td>
+                <td th:text="${@fmt.data(p.dataOrcamento)}"></td>
+                <td th:text="${@fmt.data(p.dataFaturamento)}"></td>
+                <td><span class="tag" th:classappend="${@fmt.cor(p.status)}" th:text="${p.status}"></span></td>
+                <td class="n" th:text="${@fmt.moeda(p.valorTotal)}"></td>
+            </tr>
+            </tbody>
+        </table>
+        <div class="vazio" th:if="${#lists.isEmpty(pedidos)}">Nenhum pedido encontrado.</div>
+    </div>
+</main>
+</body>
+</html>

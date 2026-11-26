@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Visão geral')}"></head>
+<body>
+<nav th:replace="~{fragments :: menu}"></nav>
+<main>
+    <!-- saudação + filtro de representante -->
+    <div class="saudacao">
+        <div>
+            <h1>Olá, <span th:text="${#strings.arraySplit(eu.nome, ' ')[0]}">Nome</span>!</h1>
+            <p>Como está o mês, o que está em aberto e quem precisa de atenção.</p>
+        </div>
+        <form class="barra" method="get" th:if="${eu.gestor}">
+            <label th:replace="~{fragments :: selRep}"></label>
+        </form>
+    </div>
+    <div th:replace="~{fragments :: mensagens}"></div>
+
+    <!-- indicadores -->
+    <div class="kpis">
+        <a class="indicador kpi" th:href="@{/pedidos(status='ORCAMENTO',rep=${rep})}">
+            <div class="icone"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg></div>
+            <div class="corpo">
+                <div class="rotulo">Orçamentos em aberto</div>
+                <div class="valor" th:text="${v.orcamentosAbertos}"></div>
+                <div class="nota" th:text="${@fmt.moeda(v.valorAberto)} + ' esperando resposta'"></div>
+            </div>
+        </a>
+        <a class="indicador kpi" th:href="@{/acao(rep=${rep})}">
+            <div class="icone areia"><svg viewBox="0 0 24 24"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg></div>
+            <div class="corpo">
+                <div class="rotulo">Contatos a fazer</div>
+                <div class="valor" th:text="${v.acoesPendentes}"></div>
+                <div class="nota">clientes na lista de Ação</div>
+            </div>
+        </a>
+        <a class="indicador kpi" th:href="@{/produtos}">
+            <div class="icone terra"><svg viewBox="0 0 24 24"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/></svg></div>
+            <div class="corpo">
+                <div class="rotulo">Abaixo do estoque mínimo</div>
+                <div class="valor" th:text="${v.estoqueBaixo}"></div>
+                <div class="nota">podem travar o faturamento</div>
+            </div>
+        </a>
+        <a class="indicador kpi destaque" th:href="@{/analises/metas(rep=${rep})}">
+            <div class="corpo">
+                <div class="rotulo">Projeção de fechamento</div>
+                <div class="valor" th:text="${@fmt.moeda(v.projecao)}"></div>
+                <div class="nota"><b th:text="${@fmt.pct(v.percentualProjecao)}"></b> da meta ·
+                    dia útil <span th:text="${v.diasPassados}"></span>/<span th:text="${v.diasTotal}"></span></div>
+            </div>
+            <canvas id="gMini" aria-hidden="true"></canvas>
+        </a>
+    </div>
+
+    <!-- gráfico de linha + medidor da meta -->
+    <div class="painel">
+        <section class="cartao">
+            <div class="cabeca">
+                <div>
+                    <h2>Venda × meta
+                        <span class="selo" th:classappend="${v.percentual < v.esperado} ? 'atras'"
+                              th:text="${v.percentual >= v.esperado} ? 'No ritmo' : 'Abaixo do ritmo'"></span></h2>
+                </div>
+                <div class="fim chips" role="group" aria-label="Período do gráfico">
+                    <button type="button" data-meses="6" aria-pressed="false">6 meses</button>
+                    <button type="button" data-meses="12" aria-pressed="true">12 meses</button>
+                </div>
+            </div>
+            <div class="resumo">
+                <div><small>Venda nos 12 meses</small><b id="tTotal">–</b></div>
+                <div><small>Atingimento médio</small><b id="tAting">–</b></div>
+                <div><small>Melhor mês</small><b id="tMelhor">–</b></div>
+            </div>
+            <div class="grafico"><canvas id="gSerie" role="img" aria-label="Gráfico de linha da venda e da meta por mês"></canvas></div>
+            <div class="legenda">
+                <span><i></i>Venda (meses fechados)</span><span><i class="meta"></i>Meta</span><span><i class="proj"></i>Projeção do mês atual</span>
+                <span><i style="width:9px;height:9px;border-radius:50%;background:#a9c3b1"></i>Vendido até hoje</span>
+            </div>
+        </section>
+
+        <section class="cartao medidor">
+            <div class="cabeca"><h2>Meta do mês</h2></div>
+            <div class="arco">
+                <canvas id="gMedidor" role="img" aria-label="Percentual da meta do mês"></canvas>
+                <b th:text="${@fmt.pct(v.percentual)}"></b>
+            </div>
+            <div class="progresso" title="A marca mostra onde a venda deveria estar pelo calendário">
+                <span th:style="'width:' + ${v.percentual > 100 ? 100 : v.percentual} + '%'"></span>
+                <i th:style="'left:' + ${v.esperado} + '%'"></i></div>
+            <div class="linhas">
+                <div><span>Vendido</span><b th:text="${@fmt.moeda(v.realizado)}"></b></div>
+                <div><span>Meta</span><b th:text="${@fmt.moeda(v.meta)}"></b></div>
+                <div><span>Esperado até hoje</span><b th:text="${@fmt.pct(v.esperado)}"></b></div>
+            </div>
+        </section>
+    </div>
+
+    <div class="painel largo">
+        <!-- fechamento por representante -->
+        <section class="cartao" th:if="${eu.gestor and rep == null}">
+            <h2>Fechamento do mês por representante</h2>
+            <div class="rolagem">
+                <table>
+                    <thead><tr><th>Representante</th><th class="n">Venda</th><th>% da meta</th>
+                        <th class="n">Falta</th><th class="n">Projeção</th><th class="n" title="Quanto vender por dia útil restante para bater a meta">Por dia</th></tr></thead>
+                    <tbody>
+                    <tr th:each="f : ${fechamento}">
+                        <td><a th:href="@{/(rep=${f.representante_id})}" th:text="${f.representante}"></a></td>
+                        <td class="n" th:text="${@fmt.moeda(f.realizado)}"></td>
+                        <td>
+                            <div style="display:flex;align-items:center;gap:8px">
+                                <div class="barrinha" style="flex:1"><span th:classappend="${f.percentual < v.esperado} ? 'atras'"
+                                     th:style="'width:' + ${f.percentual > 100 ? 100 : f.percentual} + '%'"></span></div>
+                                <span class="tag" th:classappend="${f.percentual >= v.esperado} ? 'verde' : 'amarelo'"
+                                      th:text="${@fmt.pct(f.percentual)}"></span>
+                            </div>
+                        </td>
+                        <td class="n" th:text="${@fmt.moeda(f.falta)}"></td>
+                        <td class="n" th:text="${@fmt.moeda(f.projecao)}"></td>
+                        <td class="n" th:text="${@fmt.moeda(f.metaDiariaReajustada)}"></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- carteira pelo ciclo -->
+        <section class="cartao" th:style="${eu.gestor and rep == null} ? '' : 'grid-column: 1 / -1'">
+            <h2>Carteira pelo ciclo do cliente</h2>
+            <div class="ciclo">
+                <div class="rosca"><canvas id="gCiclo" role="img" aria-label="Clientes por situação do ciclo"></canvas>
+                    <b><span id="tClientes">–</span><small>clientes</small></b></div>
+                <ul class="ciclo-lista" id="lCiclo"></ul>
+            </div>
+        </section>
+    </div>
+</main>
+
+<script th:src="@{/js/chart.umd.js}"></script>
+<script th:src="@{/js/hub-graficos.js}"></script>
+<script th:inline="javascript">
+    const serie = /*[[${serie}]]*/ [];
+    const ciclo = /*[[${ciclo}]]*/ [];
+    const projecao = /*[[${v.projecao}]]*/ 0;
+    const percentual = Number(/*[[${v.percentual}]]*/ 0);
+    const c = HUB.cor;
+    const num = x => Number(x ?? 0);
+    const rotulo = r => { const [m, a] = r.split('/'); return new Date(a, m - 1, 1).toLocaleDateString('pt-BR', {month: 'short'}).replace('.', '') + '/' + a.slice(2); };
+
+    /* ---------- linha: venda × meta, com a projeção do mês corrente tracejada ---------- */
+    const g = new Chart(document.getElementById('gSerie'), {
+        type: 'line',
+        data: {labels: [], datasets: [
+            {label: 'Venda', data: [], borderColor: c.marca, fill: true, backgroundColor: ctx => HUB.degrade(ctx, c.marca),
+             pointBackgroundColor: '#fff', pointBorderColor: c.marca, pointBorderWidth: 2, pointRadius: 3},
+            {label: 'Meta', data: [], borderColor: c.meta, borderDash: [5, 5], borderWidth: 2, fill: false},
+            {label: 'Projeção', data: [], borderColor: c.marca, borderDash: [3, 4], borderWidth: 2, fill: false,
+             pointRadius: ctx => ctx.dataIndex === ctx.dataset.data.length - 1 ? 4 : 0,
+             pointBackgroundColor: '#fff', pointBorderColor: c.marca, pointBorderWidth: 2, spanGaps: false},
+            {label: 'Vendido até hoje', data: [], showLine: false, pointRadius: 5, pointHoverRadius: 6,
+             pointBackgroundColor: c.marcaClara, pointBorderColor: '#fff', pointBorderWidth: 2}
+        ]},
+        options: {
+            plugins: {legend: {display: false},
+                tooltip: {filter: i => i.raw != null && !(i.datasetIndex === 2 && i.dataIndex !== i.dataset.data.length - 1),
+                          callbacks: {label: i => ' ' + (i.datasetIndex === 2 ? 'Projeção de fechamento' : i.dataset.label) + ': ' + HUB.moeda(i.raw)}}},
+            scales: {
+                x: {grid: {display: false}},
+                y: {beginAtZero: true, ticks: {maxTicksLimit: 5, callback: HUB.mil}}
+            }
+        }
+    });
+
+    function mostra(meses) {
+        const s = serie.slice(-meses), n = s.length;
+        g.data.labels = s.map(x => rotulo(x.rotulo));
+        // a linha cheia vai só até o último mês fechado; o mês atual aparece como projeção + "vendido até hoje"
+        g.data.datasets[0].data = s.map((x, i) => i < n - 1 ? num(x.realizado) : null);
+        g.data.datasets[3].data = s.map((x, i) => i === n - 1 ? num(x.realizado) : null);
+        g.data.datasets[1].data = s.map(x => num(x.meta));
+        // projeção: liga a venda do mês anterior à projeção de fechamento do mês atual
+        g.data.datasets[2].data = s.map((x, i) => i === n - 2 ? num(x.realizado) : i === n - 1 ? num(projecao) : null);
+        g.update();
+
+        const fechados = s.slice(0, -1);   // o mês atual ainda não fechou
+        const total = s.reduce((t, x) => t + num(x.realizado), 0);
+        const comMeta = fechados.filter(x => num(x.meta) > 0);
+        const ating = comMeta.length ? comMeta.reduce((t, x) => t + num(x.realizado) / num(x.meta), 0) / comMeta.length * 100 : 0;
+        const melhor = fechados.reduce((m, x) => num(x.realizado) > num(m?.realizado) ? x : m, null);
+        document.getElementById('tTotal').textContent = HUB.moeda(total);
+        document.getElementById('tAting').textContent = ating.toLocaleString('pt-BR', {maximumFractionDigits: 1}) + '%';
+        document.getElementById('tMelhor').textContent = melhor ? rotulo(melhor.rotulo) + ' · ' + HUB.mil(num(melhor.realizado)) : '–';
+        document.querySelector('.resumo small').textContent = 'Venda nos ' + n + ' meses';
+    }
+    document.querySelectorAll('.chips button').forEach(b => b.addEventListener('click', () => {
+        document.querySelectorAll('.chips button').forEach(o => o.setAttribute('aria-pressed', o === b));
+        mostra(+b.dataset.meses);
+    }));
+    mostra(12);
+
+    /* ---------- mini linha no cartão de projeção ---------- */
+    new Chart(document.getElementById('gMini'), {
+        type: 'line',
+        data: {labels: serie.slice(-7, -1).map(x => x.rotulo),
+               datasets: [{data: serie.slice(-7, -1).map(x => num(x.realizado)), borderColor: '#fff', borderWidth: 2}]},
+        options: {plugins: {legend: {display: false}, tooltip: {enabled: false}}, events: [],
+                  scales: {x: {display: false}, y: {display: false}}, layout: {padding: 3}}
+    });
+
+    /* ---------- medidor da meta (meia rosca) ---------- */
+    const p = Math.max(0, Math.min(percentual, 100));
+    new Chart(document.getElementById('gMedidor'), {
+        type: 'doughnut',
+        data: {datasets: [{data: [p, 100 - p], backgroundColor: [c.marca, c.cinzaClaro], borderRadius: [8, 0]}]},
+        options: {rotation: -90, circumference: 180, cutout: '78%', events: [],
+                  plugins: {legend: {display: false}, tooltip: {enabled: false}}}
+    });
+
+    /* ---------- rosca do ciclo + lista ---------- */
+    const cores = {'Recorrente no prazo': c.verde, 'Recorrente na janela': c.marcaClara, 'Recorrente atrasado': c.amarelo,
+        'Risco de churn': c.vermelho, 'Em observação': c.lilas, 'Compra única confirmada': c.cinza, 'Sem compra': c.cinzaClaro};
+    const totalCli = ciclo.reduce((t, x) => t + num(x.clientes), 0);
+    document.getElementById('tClientes').textContent = totalCli.toLocaleString('pt-BR');
+    new Chart(document.getElementById('gCiclo'), {
+        type: 'doughnut',
+        data: {labels: ciclo.map(x => x.situacao),
+               datasets: [{data: ciclo.map(x => num(x.clientes)), backgroundColor: ciclo.map(x => cores[x.situacao] || c.cinza),
+                           spacing: 2, borderRadius: 4}]},
+        options: {cutout: '72%', interaction: {mode: 'nearest', intersect: true}, plugins: {legend: {display: false}}}
+    });
+    const urlCiclo = /*[[@{/analises/ciclo}]]*/ '/analises/ciclo';
+    document.getElementById('lCiclo').innerHTML = ciclo.map(x => {
+        const pct = totalCli ? num(x.clientes) / totalCli * 100 : 0;
+        const u = urlCiclo + '?situacao=' + encodeURIComponent(x.situacao);
+        return `<li><i style="background:${cores[x.situacao] || c.cinza}"></i><a href="${u}"></a><b>${num(x.clientes)}</b>` +
+               `<small>${pct.toLocaleString('pt-BR', {maximumFractionDigits: 0})}%</small></li>`;
+    }).join('');
+    document.querySelectorAll('#lCiclo a').forEach((a, i) => a.textContent = ciclo[i].situacao);
+</script>
+</body>
+</html>

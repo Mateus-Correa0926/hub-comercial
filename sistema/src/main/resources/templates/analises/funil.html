@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Funil de orçamentos')}"></head>
+<body>
+<nav th:replace="~{fragments :: menu}"></nav>
+<main>
+    <h1>Funil de orçamentos</h1>
+    <p class="sub">Dos orçamentos criados em cada mês, quantos viraram venda. Últimos 12 meses.</p>
+
+    <details class="explica">
+        <summary>Como ler</summary>
+        <p>O funil acompanha a <b>coorte</b>: cada orçamento conta no mês em que foi criado, mesmo que seja faturado
+            no mês seguinte. A <b>taxa de conversão</b> é faturados ÷ orçamentos. Os meses mais recentes ainda têm
+            orçamentos em aberto, então a taxa deles pode subir. No banco: view <code>vw_funil_mensal</code>.</p>
+    </details>
+
+    <form class="barra" method="get" th:if="${eu.gestor}">
+        <label th:replace="~{fragments :: selRep}"></label>
+    </form>
+
+    <div class="cartao">
+        <h2>Orçamentos criados e convertidos por mês</h2>
+        <div class="grafico"><canvas id="gFunil"></canvas></div>
+    </div>
+
+    <div class="cartao rolagem">
+        <table>
+            <thead><tr><th>Mês</th><th class="n">Orçamentos</th><th class="n">Faturados</th><th class="n">Cancelados</th>
+                <th class="n">Em aberto</th><th class="n">Conversão</th><th class="n">Dias para fechar</th>
+                <th class="n">Valor orçado</th><th class="n">Valor faturado</th></tr></thead>
+            <tbody>
+            <tr th:each="m : ${meses}">
+                <td th:text="${m.rotulo}"></td>
+                <td class="n" th:text="${m.orcamentos}"></td>
+                <td class="n" th:text="${m.faturados}"></td>
+                <td class="n" th:text="${m.cancelados}"></td>
+                <td class="n" th:text="${m.em_aberto}"></td>
+                <td class="n" th:text="${@fmt.pct(m.taxa_conversao)}"></td>
+                <td class="n" th:text="${@fmt.dec(m.dias_medios)}"></td>
+                <td class="n" th:text="${@fmt.moeda(m.valor_orcado)}"></td>
+                <td class="n" th:text="${@fmt.moeda(m.valor_faturado)}"></td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="grade2">
+        <div class="cartao" th:if="${eu.gestor}">
+            <h2>Conversão por representante</h2>
+            <table>
+                <thead><tr><th>Representante</th><th class="n">Orçamentos</th><th class="n">Faturados</th>
+                    <th class="n">Conversão</th><th class="n">Valor faturado</th></tr></thead>
+                <tbody>
+                <tr th:each="r : ${porRep}">
+                    <td th:text="${r.representante}"></td>
+                    <td class="n" th:text="${r.orcamentos}"></td>
+                    <td class="n" th:text="${r.faturados}"></td>
+                    <td class="n" th:text="${@fmt.pct(r.taxa_conversao)}"></td>
+                    <td class="n" th:text="${@fmt.moeda(r.valor_faturado)}"></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="cartao">
+            <h2>Por que os orçamentos não fecham</h2>
+            <table>
+                <thead><tr><th>Motivo do cancelamento</th><th class="n">Pedidos</th><th class="n">Valor perdido</th></tr></thead>
+                <tbody>
+                <tr th:each="m : ${motivos}">
+                    <td th:text="${m.motivo}"></td>
+                    <td class="n" th:text="${m.pedidos}"></td>
+                    <td class="n" th:text="${@fmt.moeda(m.valor)}"></td>
+                </tr>
+                </tbody>
+            </table>
+            <div class="vazio" th:if="${#lists.isEmpty(motivos)}">Nenhum cancelamento no período.</div>
+        </div>
+    </div>
+</main>
+
+<script th:src="@{/js/chart.umd.js}"></script>
+<script th:src="@{/js/hub-graficos.js}"></script>
+<script th:inline="javascript">
+    const meses = /*[[${meses}]]*/ [];
+    new Chart(document.getElementById('gFunil'), {
+        data: {
+            labels: meses.map(m => m.rotulo),
+            datasets: [
+                {type: 'bar', label: 'Orçamentos', data: meses.map(m => m.orcamentos), backgroundColor: HUB.cor.cinzaClaro, yAxisID: 'y'},
+                {type: 'bar', label: 'Faturados', data: meses.map(m => m.faturados), backgroundColor: HUB.cor.marca, yAxisID: 'y'},
+                {type: 'line', label: 'Conversão (%)', data: meses.map(m => m.taxa_conversao), borderColor: HUB.cor.marcaEscura,
+                    backgroundColor: HUB.cor.marcaEscura, yAxisID: 'y2', pointRadius: 3, pointBackgroundColor: '#fff'}
+            ]
+        },
+        options: {scales: {y: {beginAtZero: true}, y2: {position: 'right', min: 0, max: 100, grid: {drawOnChartArea: false}}}}
+    });
+</script>
+</body>
+</html>

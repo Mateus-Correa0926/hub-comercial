@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Auditoria')}"></head>
+<body>
+<nav th:replace="~{fragments :: menu}"></nav>
+<main>
+    <h1>Auditoria</h1>
+    <p class="sub">Tudo aqui foi gravado pelo próprio banco, por triggers e procedures, sem depender do sistema Java.</p>
+
+    <div class="grade2">
+        <div class="cartao">
+            <h2>Alterações de clientes e de carteira</h2>
+            <p class="sub">Trigger <code>trg_cliente_auditoria</code> e procedure <code>sp_distribuir_carteira</code>.</p>
+            <div class="rolagem">
+                <table>
+                    <thead><tr><th>Quando</th><th>Operação</th><th>O que mudou</th><th>Usuário do banco</th></tr></thead>
+                    <tbody>
+                    <tr th:each="l : ${logs}">
+                        <td th:text="${@fmt.data(l.dataHora)}"></td>
+                        <td><span class="tag cinza" th:text="${l.operacao}"></span></td>
+                        <td th:text="${l.detalhe}"></td>
+                        <td th:text="${l.usuarioBd}"></td>
+                    </tr>
+                    </tbody>
+                </table>
+                <div class="vazio" th:if="${#lists.isEmpty(logs)}">Nada registrado ainda. Edite um cliente para ver a trigger funcionar.</div>
+            </div>
+        </div>
+        <div class="cartao">
+            <h2>Movimentos de estoque</h2>
+            <p class="sub">Trigger <code>trg_pedido_estoque</code>: saída ao faturar, entrada ao cancelar uma venda.</p>
+            <div class="rolagem">
+                <table>
+                    <thead><tr><th>Quando</th><th>Tipo</th><th>Produto</th><th class="n">Qtde</th><th class="n">Saldo</th><th>Pedido</th></tr></thead>
+                    <tbody>
+                    <tr th:each="m : ${movimentos}">
+                        <td th:text="${@fmt.data(m.dataHora)}"></td>
+                        <td><span class="tag" th:classappend="${m.tipo == 'SAIDA'} ? 'vermelho' : 'verde'" th:text="${m.tipo}"></span></td>
+                        <td th:text="${m.produto.descricao}"></td>
+                        <td class="n" th:text="${@fmt.num(m.quantidade)}"></td>
+                        <td class="n" th:text="${@fmt.num(m.saldoApos)}"></td>
+                        <td><a th:if="${m.pedidoId != null}" th:href="@{/pedidos/{id}(id=${m.pedidoId})}" th:text="${m.pedidoId}"></a></td>
+                    </tr>
+                    </tbody>
+                </table>
+                <div class="vazio" th:if="${#lists.isEmpty(movimentos)}">Nenhum movimento ainda. Fature um orçamento para ver a trigger funcionar.</div>
+            </div>
+        </div>
+    </div>
+</main>
+</body>
+</html>

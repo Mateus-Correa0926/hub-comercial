@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Cadastro de metas')}"></head>
+<body>
+<nav th:replace="~{fragments :: menu}"></nav>
+<main>
+    <h1>Cadastro de metas</h1>
+    <p class="sub">Uma meta por representante e mês. O acompanhamento está em <a th:href="@{/analises/metas}">Metas e projeção</a>.</p>
+    <div th:replace="~{fragments :: mensagens}"></div>
+
+    <form class="cartao barra" th:action="@{/metas/salvar}" th:object="${meta}" method="post">
+        <input type="hidden" th:field="*{id}">
+        <label>Representante
+            <select name="representanteId">
+                <option value="">Escolha...</option>
+                <option th:each="r : ${representantes}" th:value="${r.id}" th:text="${r.nome}"
+                        th:selected="${repId != null and repId == r.id}"></option>
+            </select>
+        </label>
+        <label>Ano <input type="number" th:field="*{ano}" style="min-width:90px">
+            <span class="erro-campo" th:errors="*{ano}"></span></label>
+        <label>Mês <input type="number" min="1" max="12" th:field="*{mes}" style="min-width:70px">
+            <span class="erro-campo" th:errors="*{mes}"></span></label>
+        <label>Valor (R$) <input type="number" step="0.01" min="0" th:field="*{valor}">
+            <span class="erro-campo" th:errors="*{valor}"></span></label>
+        <button class="botao" type="submit" th:text="${meta.id == null} ? 'Incluir' : 'Salvar'"></button>
+        <a class="botao claro" th:if="${meta.id != null}" th:href="@{/metas(ano=${ano})}">Cancelar</a>
+        <div class="aviso erro" th:if="${#fields.hasGlobalErrors()}" style="margin:0">
+            <span th:each="e : ${#fields.globalErrors()}" th:text="${e}"></span>
+        </div>
+    </form>
+
+    <form class="barra" method="get">
+        <label>Ano <input type="number" name="ano" th:value="${ano}" onchange="this.form.submit()" style="min-width:100px"></label>
+    </form>
+
+    <div class="cartao rolagem">
+        <table>
+            <thead><tr><th>Mês</th><th>Representante</th><th class="n">Meta</th><th></th></tr></thead>
+            <tbody>
+            <tr th:each="m : ${metas}">
+                <td th:text="${#numbers.formatInteger(m.mes, 2)} + '/' + ${m.ano}"></td>
+                <td th:text="${m.representante.nome}"></td>
+                <td class="n" th:text="${@fmt.moeda(m.valor)}"></td>
+                <td class="n">
+                    <a class="botao claro mini" th:href="@{/metas/{id}/editar(id=${m.id})}">Editar</a>
+                    <form class="inline" th:action="@{/metas/{id}/excluir(id=${m.id})}" method="post"
+                          onsubmit="return confirm('Excluir esta meta?')">
+                        <button class="botao perigo mini" type="submit">Excluir</button>
+                    </form>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+        <div class="vazio" th:if="${#lists.isEmpty(metas)}">Nenhuma meta cadastrada neste ano.</div>
+    </div>
+</main>
+</body>
+</html>

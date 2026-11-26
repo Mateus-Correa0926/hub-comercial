@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Categorias')}"></head>
+<body>
+<nav th:replace="~{fragments :: menu}"></nav>
+<main>
+    <h1>Categorias de produto</h1>
+    <p class="sub">&nbsp;</p>
+    <div th:replace="~{fragments :: mensagens}"></div>
+
+    <form class="cartao barra" th:action="@{/categorias/salvar}" th:object="${categoria}" method="post">
+        <input type="hidden" th:field="*{id}">
+        <label th:text="${categoria.id == null} ? 'Nova categoria' : 'Editar categoria'"></label>
+        <label><input type="text" th:field="*{nome}" placeholder="Nome">
+            <span class="erro-campo" th:errors="*{nome}"></span></label>
+        <button class="botao" type="submit">Salvar</button>
+        <a class="botao claro" th:if="${categoria.id != null}" th:href="@{/categorias}">Cancelar</a>
+    </form>
+
+    <div class="cartao" style="max-width:640px">
+        <table>
+            <thead><tr><th>Nome</th><th></th></tr></thead>
+            <tbody>
+            <tr th:each="c : ${categorias}">
+                <td th:text="${c.nome}"></td>
+                <td class="n">
+                    <a class="botao claro mini" th:href="@{/categorias/{id}/editar(id=${c.id})}">Editar</a>
+                    <form class="inline" th:action="@{/categorias/{id}/excluir(id=${c.id})}" method="post"
+                          onsubmit="return confirm('Excluir esta categoria?')">
+                        <button class="botao perigo mini" type="submit">Excluir</button>
+                    </form>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+</body>
+</html>

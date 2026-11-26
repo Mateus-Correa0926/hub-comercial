@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Cliente')}"></head>
+<body>
+<nav th:replace="~{fragments :: menu}"></nav>
+<main>
+    <h1 th:text="${cliente.id == null} ? 'Novo cliente' : 'Editar cliente'"></h1>
+    <p class="sub">Toda alteração fica registrada na Auditoria pela trigger <code>trg_cliente_auditoria</code>.</p>
+    <div th:replace="~{fragments :: mensagens}"></div>
+
+    <form class="cartao form" th:action="@{/clientes/salvar}" th:object="${cliente}" method="post">
+        <input type="hidden" th:field="*{id}">
+        <div class="aviso erro" th:if="${#fields.hasGlobalErrors()}">
+            <div th:each="e : ${#fields.globalErrors()}" th:text="${e}"></div>
+        </div>
+        <label>Razão social <input type="text" th:field="*{razaoSocial}">
+            <span class="erro-campo" th:errors="*{razaoSocial}"></span></label>
+        <div class="linha">
+            <label>Nome fantasia <input type="text" th:field="*{fantasia}"></label>
+            <label>CNPJ (só números) <input type="text" th:field="*{cnpj}" maxlength="14">
+                <span class="erro-campo" th:errors="*{cnpj}"></span></label>
+        </div>
+        <div class="linha">
+            <label>Cidade <input type="text" th:field="*{cidade}">
+                <span class="erro-campo" th:errors="*{cidade}"></span></label>
+            <label>UF <input type="text" th:field="*{uf}" maxlength="2" style="text-transform:uppercase">
+                <span class="erro-campo" th:errors="*{uf}"></span></label>
+        </div>
+        <div class="linha">
+            <label>Telefone <input type="text" th:field="*{telefone}"></label>
+            <label>E-mail <input type="email" th:field="*{email}">
+                <span class="erro-campo" th:errors="*{email}"></span></label>
+        </div>
+        <label th:if="${eu.gestor}">Representante (carteira)
+            <select name="representanteId">
+                <option value="">Escolha...</option>
+                <option th:each="r : ${representantes}" th:value="${r.id}" th:text="${r.nome}"
+                        th:selected="${repId != null and repId == r.id}"></option>
+            </select>
+        </label>
+        <label class="marcar" th:if="${cliente.id != null}">
+            <input type="checkbox" name="ativoMarcado" value="true" th:checked="${cliente.ativo}"> Cliente ativo
+        </label>
+        <button class="botao" type="submit">Salvar</button>
+        <a class="botao claro" th:href="@{/clientes}">Cancelar</a>
+    </form>
+</main>
+</body>
+</html>

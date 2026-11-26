@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Ficha do cliente')}"></head>
+<body>
+<nav th:replace="~{fragments :: menu}"></nav>
+<main>
+    <h1 th:text="${cliente.razaoSocial}"></h1>
+    <p class="sub">
+        <span th:text="${cliente.cidade} + '/' + ${cliente.uf}"></span> ·
+        <span th:text="${cliente.telefone}"></span> ·
+        carteira de <b th:text="${cliente.representante.nome}"></b>
+    </p>
+    <div th:replace="~{fragments :: mensagens}"></div>
+
+    <div class="barra">
+        <a class="botao" th:href="@{/pedidos/novo(cliente=${cliente.id})}">Novo orçamento</a>
+        <a class="botao claro" th:href="@{/clientes/{id}/editar(id=${cliente.id})}">Editar cadastro</a>
+    </div>
+
+    <div class="grade" th:if="${ciclo != null}">
+        <div class="indicador"><div class="rotulo">Situação no ciclo</div>
+            <div class="valor" style="font-size:16px"><span class="tag" th:classappend="${@fmt.cor(ciclo.situacao)}" th:text="${ciclo.situacao}"></span></div>
+            <div class="nota" th:text="${ciclo.compras} + ' compra(s)'"></div></div>
+        <div class="indicador"><div class="rotulo">Ciclo de compra</div>
+            <div class="valor" th:text="${ciclo.ciclo_dias != null} ? ${ciclo.ciclo_dias} + ' dias' : '-'"></div>
+            <div class="nota">mediana dos intervalos</div></div>
+        <div class="indicador"><div class="rotulo">Última compra</div>
+            <div class="valor" th:text="${@fmt.data(ciclo.ultima_compra)}"></div>
+            <div class="nota" th:text="${ciclo.dias_sem_comprar != null} ? 'há ' + ${ciclo.dias_sem_comprar} + ' dias' : ''"></div></div>
+        <div class="indicador"><div class="rotulo">Próxima compra esperada</div>
+            <div class="valor" th:text="${@fmt.data(ciclo.compra_esperada)}"></div>
+            <div class="nota" th:if="${ciclo.janela_inicio != null}"
+                 th:text="'janela de ' + ${@fmt.data(ciclo.janela_inicio)} + ' a ' + ${@fmt.data(ciclo.janela_fim)}"></div></div>
+        <div class="indicador"><div class="rotulo">Ticket médio</div>
+            <div class="valor" th:text="${@fmt.moeda(ciclo.ticket_medio)}"></div>
+            <div class="nota" th:text="'total ' + ${@fmt.moeda(ciclo.valor_total)}"></div></div>
+    </div>
+
+    <div class="cartao">
+        <h2>Produtos que costuma comprar</h2>
+        <div class="rolagem">
+            <table>
+                <thead><tr><th>Produto</th><th class="n">Compras</th><th class="n">A cada</th><th class="n">Lote típico</th>
+                    <th>Evidência</th><th>Última</th><th>Próxima prevista</th><th>Situação</th><th class="n">Estoque</th></tr></thead>
+                <tbody>
+                <tr th:each="p : ${pares}">
+                    <td th:text="${p.produto}"></td>
+                    <td class="n" th:text="${p.compras}"></td>
+                    <td class="n" th:text="${p.intervalo_dias} + ' dias'"></td>
+                    <td class="n" th:text="${@fmt.num(p.lote)}"></td>
+                    <td><span class="tag" th:classappend="${@fmt.cor(p.evidencia)}" th:text="${p.evidencia}"></span></td>
+                    <td th:text="${@fmt.data(p.ultima_compra)}"></td>
+                    <td th:text="${@fmt.data(p.proxima_compra)}"></td>
+                    <td><span class="tag" th:classappend="${@fmt.cor(p.situacao)}" th:text="${p.situacao}"></span></td>
+                    <td class="n" th:text="${@fmt.num(p.estoque)}"></td>
+                </tr>
+                </tbody>
+            </table>
+            <div class="vazio" th:if="${#lists.isEmpty(pares)}">Ainda não há 3 compras do mesmo produto para medir o ritmo.</div>
+        </div>
+    </div>
+
+    <div class="grade2">
+        <div class="cartao">
+            <h2>Últimos orçamentos e pedidos</h2>
+            <table>
+                <thead><tr><th>Nº</th><th>Orçado em</th><th>Status</th><th class="n">Valor</th></tr></thead>
+                <tbody>
+                <tr th:each="p : ${pedidos}">
+                    <td><a th:href="@{/pedidos/{id}(id=${p.id})}" th:text="${p.id}"></a></td>
+                    <td th:text="${@fmt.data(p.dataOrcamento)}"></td>
+                    <td><span class="tag" th:classappend="${@fmt.cor(p.status)}" th:text="${p.status}"></span></td>
+                    <td class="n" th:text="${@fmt.moeda(p.valorTotal)}"></td>
+                </tr>
+                </tbody>
+            </table>
+            <div class="vazio" th:if="${#lists.isEmpty(pedidos)}">Sem pedidos.</div>
+        </div>
+        <div class="cartao">
+            <h2>Contatos feitos pela equipe</h2>
+            <table>
+                <thead><tr><th>Data</th><th>Quem</th><th>Resultado</th><th>Motivo do contato</th></tr></thead>
+                <tbody>
+                <tr th:each="c : ${contatos}">
+                    <td th:text="${@fmt.data(c.dataContato)}"></td>
+                    <td th:text="${c.usuario.nome}"></td>
+                    <td th:text="${@fmt.resultado(c.resultado)}"></td>
+                    <td><span th:text="${c.motivo}"></span>
+                        <div class="nota" th:if="${c.observacao != null}" th:text="'Obs.: ' + ${c.observacao}"></div></td>
+                </tr>
+                </tbody>
+            </table>
+            <div class="vazio" th:if="${#lists.isEmpty(contatos)}">Nenhum contato registrado.</div>
+        </div>
+    </div>
+</main>
+</body>
+</html>

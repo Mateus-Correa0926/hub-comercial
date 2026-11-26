@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Distribuir carteira')}"></head>
+<body>
+<nav th:replace="~{fragments :: menu}"></nav>
+<main>
+    <h1>Distribuir carteira</h1>
+    <p class="sub">Quando um representante sai ou se afasta, os clientes dele não podem ficar sem dono.</p>
+    <div th:replace="~{fragments :: mensagens}"></div>
+
+    <details class="explica" open>
+        <summary>Como funciona</summary>
+        <p>A procedure <code>sp_distribuir_carteira</code> passa todos os clientes do representante de origem para outro
+            representante ou, se você escolher "Dividir entre a equipe", ordena os clientes pelo faturamento dos últimos
+            12 meses e entrega um para cada representante ativo, em rodízio. Assim ninguém fica só com os maiores.
+            Os orçamentos em aberto acompanham o cliente, e cada troca fica registrada na Auditoria. Tudo acontece em
+            uma única transação: ou muda tudo, ou não muda nada.</p>
+    </details>
+
+    <form class="cartao barra" th:action="@{/carteira/distribuir}" method="post"
+          onsubmit="return confirm('Confirma a distribuição da carteira?')">
+        <label>De (origem)
+            <select name="origemId" required>
+                <option value="">Escolha...</option>
+                <option th:each="c : ${carteiras}" th:value="${c.id}"
+                        th:text="${c.nome} + ' (' + ${c.clientes} + ' clientes)'"></option>
+            </select>
+        </label>
+        <label>Para (destino)
+            <select name="destinoId">
+                <option value="">Dividir entre a equipe ativa</option>
+                <option th:each="r : ${ativos}" th:value="${r.id}" th:text="${r.nome}"></option>
+            </select>
+        </label>
+        <label class="marcar"><input type="checkbox" name="inativar" value="true"> Inativar o representante de origem</label>
+        <button class="botao" type="submit">Distribuir</button>
+    </form>
+
+    <div class="cartao rolagem">
+        <h2>Carteiras hoje</h2>
+        <table>
+            <thead><tr><th>Representante</th><th>Situação</th><th class="n">Clientes ativos</th><th class="n">Venda em 12 meses</th></tr></thead>
+            <tbody>
+            <tr th:each="c : ${carteiras}">
+                <td><a th:href="@{/clientes(rep=${c.id})}" th:text="${c.nome}"></a></td>
+                <td><span class="tag" th:classappend="${c.ativo} ? 'verde' : 'cinza'" th:text="${c.ativo} ? 'Ativo' : 'Inativo'"></span></td>
+                <td class="n" th:text="${c.clientes}"></td>
+                <td class="n" th:text="${@fmt.moeda(c.venda_12m)}"></td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+</body>
+</html>

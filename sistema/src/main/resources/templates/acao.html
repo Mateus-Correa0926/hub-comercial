@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Ação')}"></head>
+<body>
+<nav th:replace="~{fragments :: menu}"></nav>
+<main>
+    <h1>Ação: quem contatar hoje</h1>
+    <p class="sub">A lista de contato ativo da equipe. Cada linha diz quem procurar e por quê.</p>
+    <div th:replace="~{fragments :: mensagens}"></div>
+
+    <details class="explica">
+        <summary>Como esta lista é montada e por que ela existe</summary>
+        <p><b>Por quê:</b> vender para quem já compra custa menos do que conquistar cliente novo, e o melhor momento
+            para ligar é quando o cliente está para comprar ou acabou de pedir preço. A lista troca o "ligar para quem
+            eu lembrar" por uma fila com prioridade e motivo.</p>
+        <p><b>Orçamentos:</b> orçamentos em aberto na janela escolhida. <span class="tag azul">Quente</span> até 7 dias,
+            <span class="tag amarelo">Morno</span> de 8 a 30, <span class="tag vermelho">Frio</span> acima de 30.</p>
+        <p><b>Ciclo:</b> clientes recorrentes <span class="tag amarelo">atrasados</span> (passaram da data em que
+            costumam comprar, mas ainda são recuperáveis) e os que estão <span class="tag azul">na janela</span> de
+            compra agora.</p>
+        <p><b>Janela:</b> sempre 3, 6 ou 9 meses, nunca uma data fechada, para um pico isolado não guiar a decisão.</p>
+        <p><b>Contato feito:</b> risca o cliente e ele vai para o fim. Vale 30 dias no ciclo; no orçamento, vale até
+            aparecer um orçamento novo. No banco: função <code>fn_lista_acao</code> (variável do tipo tabela) e procedure
+            <code>sp_registrar_contato</code>, que grava sozinha o motivo do dia.</p>
+    </details>
+
+    <form class="barra" method="get">
+        <input type="hidden" name="lista" th:value="${lista}">
+        <label>Janela
+            <select name="meses" onchange="this.form.submit()">
+                <option value="3" th:selected="${meses == 3}">3 meses</option>
+                <option value="6" th:selected="${meses == 6}">6 meses</option>
+                <option value="9" th:selected="${meses == 9}">9 meses</option>
+            </select>
+        </label>
+        <label th:replace="~{fragments :: selRep}"></label>
+    </form>
+
+    <div class="grade">
+        <a class="indicador" th:each="r : ${resumo}" th:classappend="${r.lista == lista} ? 'ativo'"
+           th:href="@{/acao(lista=${r.lista},meses=${meses},rep=${rep})}">
+            <div class="rotulo" th:text="${r.lista == 'ORCAMENTO'} ? 'Orçamento' : 'Ciclo'"></div>
+            <div class="valor"><span class="tag" th:classappend="${@fmt.cor(r.situacao)}" th:text="${r.situacao}"></span>
+                <span th:text="${r.pendentes}"></span></div>
+            <div class="nota" th:text="'de ' + ${r.clientes} + ' cliente(s) · ' + ${@fmt.moeda(r.valor)}"></div>
+        </a>
+    </div>
+
+    <div class="barra">
+        <a class="botao" th:classappend="${lista != 'ORCAMENTO'} ? 'claro'"
+           th:href="@{/acao(lista='ORCAMENTO',meses=${meses},rep=${rep})}">Orçamentos em aberto</a>
+        <a class="botao" th:classappend="${lista != 'CICLO'} ? 'claro'"
+           th:href="@{/acao(lista='CICLO',meses=${meses},rep=${rep})}">Ciclo do cliente</a>
+    </div>
+
+    <div class="cartao rolagem">
+        <table>
+            <thead><tr><th>Cliente</th><th>Situação</th><th>Por que contatar</th>
+                <th class="n" th:text="${lista == 'ORCAMENTO'} ? 'Valor em aberto' : 'Ticket médio'"></th>
+                <th th:if="${eu.gestor}">Representante</th><th>Contato</th></tr></thead>
+            <tbody>
+            <tr th:each="l : ${linhas}" th:classappend="${l.contato_data != null} ? 'feito'">
+                <td><a th:href="@{/clientes/{id}(id=${l.cliente_id})}" th:text="${l.cliente}"></a>
+                    <div class="nota" th:text="${l.cidade} + ' · ' + ${l.telefone}"></div></td>
+                <td><span class="tag" th:classappend="${@fmt.cor(l.situacao)}" th:text="${l.situacao}"></span></td>
+                <td th:text="${l.motivo}"></td>
+                <td class="n" th:text="${@fmt.moeda(l.valor_referencia)}"></td>
+                <td th:if="${eu.gestor}" th:text="${l.representante}"></td>
+                <td class="livre">
+                    <form class="contato" th:if="${l.contato_data == null}" th:action="@{/acao/contato}" method="post">
+                        <input type="hidden" name="clienteId" th:value="${l.cliente_id}">
+                        <input type="hidden" name="lista" th:value="${lista}">
+                        <input type="hidden" name="meses" th:value="${meses}">
+                        <input type="hidden" name="rep" th:value="${rep}">
+                        <select name="resultado" required>
+                            <option value="">Resultado...</option>
+                            <option value="COMPROU">Comprou</option>
+                            <option value="VAI_COMPRAR">Vai comprar</option>
+                            <option value="SEM_INTERESSE">Sem interesse</option>
+                            <option value="SEM_RESPOSTA">Sem resposta</option>
+                        </select>
+                        <input type="text" name="observacao" placeholder="Observação" maxlength="300">
+                        <button class="botao mini" type="submit">Contato feito</button>
+                    </form>
+                    <form class="contato" th:if="${l.contato_data != null}" method="post"
+                          th:action="@{/acao/contato/{id}/desfazer(id=${l.contato_id})}">
+                        <input type="hidden" name="lista" th:value="${lista}">
+                        <input type="hidden" name="meses" th:value="${meses}">
+                        <input type="hidden" name="rep" th:value="${rep}">
+                        <span th:text="${@fmt.resultado(l.contato_resultado)} + ' em ' + ${@fmt.data(l.contato_data)}"></span>
+                        <button class="botao claro mini" type="submit">Desfazer</button>
+                    </form>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+        <div class="vazio" th:if="${#lists.isEmpty(linhas)}">Ninguém nesta lista para a janela escolhida.</div>
+    </div>
+</main>
+</body>
+</html>

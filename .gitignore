@@ -1,0 +1,11 @@
+target/
+*.bak
+.idea/
+*.iml
+.vscode/
+.settings/
+.project
+.classpath
+*.log
+sistema/resources-antes-do-redesign/
+~$*

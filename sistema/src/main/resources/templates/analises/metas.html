@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Metas e projeção')}"></head>
+<body>
+<nav th:replace="~{fragments :: menu}"></nav>
+<main>
+    <h1>Metas e projeção do mês</h1>
+    <p class="sub">Dia útil <b th:text="${dias.passados}"></b> de <b th:text="${dias.total}"></b> do mês.</p>
+
+    <details class="explica">
+        <summary>Como ler</summary>
+        <p><b>Projeção</b> = venda até hoje ÷ dias úteis que já passaram × dias úteis do mês. Conta só de segunda a sexta,
+            porque não se vende no fim de semana (função <code>fn_dias_uteis</code>).</p>
+        <p><b>Meta diária reajustada</b> = o que falta ÷ dias úteis que restam: quanto é preciso vender por dia, daqui
+            para a frente, para ainda bater a meta. Na barra, a parte azul é a venda e o traço preto é onde a venda
+            deveria estar pelo calendário. No banco: view <code>vw_meta_realizado</code>.</p>
+    </details>
+
+    <form class="barra" method="get" th:if="${eu.gestor}">
+        <label th:replace="~{fragments :: selRep}"></label>
+    </form>
+
+    <div class="cartao">
+        <h2>Fechamento do mês</h2>
+        <div th:each="f : ${fechamento}" style="margin-bottom:18px">
+            <b th:text="${f.representante}"></b>
+            <span class="nota" th:text="' · ' + ${f.pedidos} + ' pedido(s), ' + ${f.clientes} + ' cliente(s)'"></span>
+            <div class="progresso"><span th:style="'width:' + ${f.barra} + '%'"></span>
+                <i th:style="'left:' + ${dias.total == 0 ? 0 : 100.0 * dias.passados / dias.total} + '%'"></i></div>
+            <div class="nota">
+                Venda <b th:text="${@fmt.moeda(f.realizado)}"></b> de <span th:text="${@fmt.moeda(f.meta)}"></span>
+                (<b th:text="${@fmt.pct(f.percentual)}"></b>) · falta <span th:text="${@fmt.moeda(f.falta)}"></span> ·
+                projeção <b th:text="${@fmt.moeda(f.projecao)}"></b> (<span th:text="${@fmt.pct(f.percentualProjecao)}"></span>) ·
+                meta diária <span th:text="${@fmt.moeda(f.metaDiaria)}"></span>, reajustada
+                <b th:text="${@fmt.moeda(f.metaDiariaReajustada)}"></b>
+            </div>
+        </div>
+        <div class="vazio" th:if="${#lists.isEmpty(fechamento)}">Não há meta cadastrada para este mês.</div>
+    </div>
+
+    <div class="cartao">
+        <h2>Meta e venda, últimos 12 meses</h2>
+        <div class="grafico"><canvas id="gSerie"></canvas></div>
+    </div>
+</main>
+
+<script th:src="@{/js/chart.umd.js}"></script>
+<script th:src="@{/js/hub-graficos.js}"></script>
+<script th:inline="javascript">
+    const serie = /*[[${serie}]]*/ [];
+    new Chart(document.getElementById('gSerie'), {
+        data: {
+            labels: serie.map(s => s.rotulo),
+            datasets: [
+                {type: 'bar', label: 'Venda', data: serie.map(s => s.realizado), backgroundColor: HUB.cor.marca},
+                {type: 'line', label: 'Meta', data: serie.map(s => s.meta), borderColor: HUB.cor.meta, backgroundColor: HUB.cor.meta, borderDash: [5, 5], borderWidth: 2}
+            ]
+        },
+        options: {scales: {y: {ticks: {callback: v => 'R$ ' + (v / 1000).toLocaleString('pt-BR') + ' mil'}}}}
+    });
+</script>
+</body>
+</html>

@@ -1,0 +1,59 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+body{margin:0;background:#fff;font-family:"Segoe UI",Arial,sans-serif}
+.t{font-size:14px;fill:#1d2420;text-anchor:middle}.tb{font-size:14px;fill:#fff;text-anchor:middle;font-weight:600}
+.lin{stroke:#5f8a6e;stroke-width:2;fill:none}.ro{font-size:12.5px;fill:#5f6862;font-weight:600}
+.raia{font-size:14px;font-weight:700;fill:#6f7a73;letter-spacing:.06em}
+.tit{font-size:19px;font-weight:700;fill:#1d2420}.novo{fill:#fff4dc;stroke:#d1a253;stroke-width:2}
+.leg{font-size:12.5px;fill:#6f7a73}
+</style></head><body>
+<svg id="d" xmlns="http://www.w3.org/2000/svg" width="1700" height="760" viewBox="0 0 1700 760">
+<defs><marker id="s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0L10,5L0,10z" fill="#5f8a6e"/></marker></defs>
+</svg>
+<script>
+const NS='http://www.w3.org/2000/svg',svg=document.getElementById('d');
+const el=(t,a,txt)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;svg.appendChild(e);return e;};
+el('text',{x:30,y:38,class:'tit'},'Fluxograma do processo: do orçamento ao faturamento (com a melhoria proposta)');
+// raias
+const raias=[['CLIENTE',70,150],['VENDEDOR (RCA)',220,240],['SISTEMA',460,150],['FATURAR',610,110]];
+raias.forEach(([n,y,h],i)=>{el('rect',{x:30,y,width:1640,height:h,fill:i%2?'#f6f6f2':'#fbfbf8',stroke:'#e6e5df'});
+  el('text',{x:44,y:y+h/2,class:'raia',transform:`rotate(-90 44 ${y+h/2})`,'text-anchor':'middle'},n);});
+// formas
+function caixa(x,y,txt,cls){const w=150,h=58;const r=el('rect',{x:x-w/2,y:y-h/2,width:w,height:h,rx:10,fill:'#fff',stroke:'#5f8a6e','stroke-width':2});
+  if(cls)r.setAttribute('class',cls);txt.split('\n').forEach((l,i,a)=>el('text',{x,y:y+5+(i-(a.length-1)/2)*17,class:'t'},l));}
+function term(x,y,txt){el('rect',{x:x-70,y:y-24,width:140,height:48,rx:24,fill:'#2f4a3a'});txt.split('\n').forEach((l,i,a)=>el('text',{x,y:y+5+(i-(a.length-1)/2)*16,class:'tb'},l));}
+function dec(x,y,txt){el('path',{d:`M${x},${y-46} L${x+82},${y} L${x},${y+46} L${x-82},${y} Z`,fill:'#e8f0ea',stroke:'#5f8a6e','stroke-width':2});
+  txt.split('\n').forEach((l,i,a)=>el('text',{x,y:y+5+(i-(a.length-1)/2)*16,class:'t'},l));}
+function seta(d,rot,rx,ry){el('path',{d,class:'lin','marker-end':'url(#s)'});if(rot)el('text',{x:rx,y:ry,class:'ro'},rot);}
+
+term(140,145,'Pede cotação');
+caixa(300,290,'Monta o\norçamento');
+caixa(300,535,'Registra no\nsistema');
+caixa(500,290,'Envia proposta\nao cliente');
+dec(700,145,'Cliente\nresponde?');
+caixa(700,380,'Aguarda /\nliga quando lembra','');
+caixa(930,535,'Lista de Ação:\norçamento > 3 dias','novo');
+caixa(930,290,'Follow-up com\nroteiro + validade','novo');
+dec(1150,145,'Aprova?');
+caixa(1150,290,'Registra motivo\nda perda (lista fixa)','novo');
+caixa(1150,535,'Confirma estoque\ne vira pedido');
+term(1150,665,'Fatura (procedure)');
+caixa(1400,535,'Atualiza estoque\ne meta (triggers)');
+term(1570,145,'Recebe NF e\nmercadoria (fim)');
+
+seta('M210,145 H240 V255');                        // pede -> monta
+seta('M300,319 V506');                             // monta -> registra
+seta('M375,535 H420 V320');                        // registra -> envia (sobe)
+seta('M575,290 H610 V145 H618');                   // envia -> responde?
+seta('M700,191 V351','não',708,250);               // não -> aguarda
+seta('M775,380 H855 V535 H855','',0,0);            // aguarda -> lista de ação (melhoria)
+seta('M930,506 V319');                             // lista -> follow-up
+seta('M930,261 V145 H1068');                       // follow-up -> aprova?
+seta('M782,145 H1068','sim',800,135);              // responde sim -> aprova?
+seta('M1150,191 V261','não',1158,228);             // reprova -> motivo
+seta('M1232,145 H1300 V535 H1225','sim',1240,135); // aprova -> confirma (desvio pela direita)
+seta('M1150,564 V641');                            // confirma -> fatura
+seta('M1220,665 H1400 V566');                      // fatura -> atualiza
+seta('M1475,535 H1570 V171');                      // atualiza -> fim
+el('rect',{x:30,y:722,width:16,height:16,rx:4,class:'novo'});
+el('text',{x:54,y:735,class:'leg'},'Etapas novas da melhoria proposta (Lista de Ação diária, follow-up com roteiro e motivo de perda padronizado). As demais já existem hoje.');
+</script></body></html>

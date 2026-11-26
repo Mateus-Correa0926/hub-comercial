@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Curva ABC')}"></head>
+<body>
+<nav th:replace="~{fragments :: menu}"></nav>
+<main>
+    <h1>Curva ABC dos produtos</h1>
+    <p class="sub">Quais produtos carregam a venda dos últimos 12 meses (gráfico de Pareto).</p>
+
+    <details class="explica">
+        <summary>Como ler</summary>
+        <p>Os produtos são ordenados do que mais vende para o que menos vende e a participação vai sendo somada.
+            <span class="tag verde">A</span> são os que formam os primeiros 80% da venda,
+            <span class="tag amarelo">B</span> os que levam até 95% e <span class="tag vermelho">C</span> o restante.
+            Produto A com estoque abaixo do mínimo é o primeiro a resolver. No banco: view
+            <code>vw_curva_abc_produto</code> (soma acumulada com função de janela).</p>
+    </details>
+
+    <div class="cartao">
+        <div class="grafico"><canvas id="gAbc"></canvas></div>
+    </div>
+
+    <div class="cartao rolagem">
+        <table>
+            <thead><tr><th>Classe</th><th>SKU</th><th>Produto</th><th>Categoria</th><th class="n">Clientes</th>
+                <th class="n">Quantidade</th><th class="n">Venda</th><th class="n">Participação</th><th class="n">Acumulado</th>
+                <th class="n">Estoque</th></tr></thead>
+            <tbody>
+            <tr th:each="l : ${linhas}">
+                <td><span class="tag" th:classappend="${@fmt.cor(l.classe)}" th:text="${l.classe}"></span></td>
+                <td th:text="${l.sku}"></td>
+                <td th:text="${l.descricao}"></td>
+                <td th:text="${l.categoria}"></td>
+                <td class="n" th:text="${l.clientes}"></td>
+                <td class="n" th:text="${@fmt.num(l.quantidade)}"></td>
+                <td class="n" th:text="${@fmt.moeda(l.valor)}"></td>
+                <td class="n" th:text="${@fmt.pct(l.participacao)}"></td>
+                <td class="n" th:text="${@fmt.pct(l.acumulado_pct)}"></td>
+                <td class="n"><span th:text="${@fmt.num(l.estoque)}"
+                                    th:class="${l.estoque < l.estoque_minimo} ? 'tag vermelho' : ''"></span></td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+
+<script th:src="@{/js/chart.umd.js}"></script>
+<script th:src="@{/js/hub-graficos.js}"></script>
+<script th:inline="javascript">
+    const linhas = /*[[${linhas}]]*/ [];
+    const cor = {A: HUB.cor.verde, B: HUB.cor.amarelo, C: HUB.cor.vermelho};
+    new Chart(document.getElementById('gAbc'), {
+        data: {
+            labels: linhas.map(l => l.sku),
+            datasets: [
+                {type: 'bar', label: 'Venda (R$)', data: linhas.map(l => l.valor), backgroundColor: linhas.map(l => cor[l.classe]), yAxisID: 'y'},
+                {type: 'line', label: 'Acumulado (%)', data: linhas.map(l => l.acumulado_pct), borderColor: HUB.cor.marcaEscura,
+                    backgroundColor: HUB.cor.marcaEscura, pointRadius: 0, yAxisID: 'y2'}
+            ]
+        },
+        options: {
+            plugins: {tooltip: {callbacks: {title: i => linhas[i[0].dataIndex].descricao}}},
+            scales: {y: {beginAtZero: true}, y2: {position: 'right', min: 0, max: 100, grid: {drawOnChartArea: false}}}
+        }
+    });
+</script>
+</body>
+</html>

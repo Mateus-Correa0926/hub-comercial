@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Usuários')}"></head>
+<body>
+<nav th:replace="~{fragments :: menu}"></nav>
+<main>
+    <h1>Usuários</h1>
+    <p class="sub">Quem se cadastrou sozinho aparece como "Aguardando liberação": edite, ligue a um representante e marque como ativo.</p>
+    <div th:replace="~{fragments :: mensagens}"></div>
+
+    <div class="barra"><a class="botao empurra" th:href="@{/usuarios/novo}">Novo usuário</a></div>
+
+    <div class="cartao rolagem">
+        <table>
+            <thead><tr><th>Nome</th><th>Login</th><th>E-mail</th><th>Perfil</th><th>Representante</th><th>Situação</th><th></th></tr></thead>
+            <tbody>
+            <tr th:each="u : ${usuarios}">
+                <td th:text="${u.nome}"></td>
+                <td th:text="${u.login}"></td>
+                <td th:text="${u.email}"></td>
+                <td><span class="tag" th:classappend="${u.gestor} ? 'azul' : 'cinza'" th:text="${u.perfil}"></span></td>
+                <td th:text="${u.representante != null} ? ${u.representante.nome} : '-'"></td>
+                <td>
+                    <span class="tag verde" th:if="${u.ativo}">Ativo</span>
+                    <span class="tag amarelo" th:if="${!u.ativo and u.representante == null and !u.gestor}">Aguardando liberação</span>
+                    <span class="tag cinza" th:if="${!u.ativo and (u.representante != null or u.gestor)}">Inativo</span>
+                </td>
+                <td class="n">
+                    <a class="botao claro mini" th:href="@{/usuarios/{id}/editar(id=${u.id})}">Editar</a>
+                    <form class="inline" th:action="@{/usuarios/{id}/excluir(id=${u.id})}" method="post"
+                          onsubmit="return confirm('Excluir este usuário?')">
+                        <button class="botao perigo mini" type="submit">Excluir</button>
+                    </form>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+</body>
+</html>

@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Pedido')}"></head>
+<body>
+<nav th:replace="~{fragments :: menu}"></nav>
+<main>
+    <h1>Pedido nº <span th:text="${pedido.id}"></span>
+        <span class="tag" th:classappend="${@fmt.cor(pedido.status)}" th:text="${pedido.status}"></span></h1>
+    <p class="sub">
+        <a th:href="@{/clientes/{id}(id=${pedido.cliente.id})}" th:text="${pedido.cliente.razaoSocial}"></a> ·
+        representante <b th:text="${pedido.cliente.representante.nome}"></b> ·
+        orçado em <b th:text="${@fmt.data(pedido.dataOrcamento)}"></b>
+        <span th:if="${pedido.faturado}"> · faturado em <b th:text="${@fmt.data(pedido.dataFaturamento)}"></b></span>
+        <span th:if="${pedido.cancelado}"> · cancelado em <b th:text="${@fmt.data(pedido.dataCancelamento)}"></b>:
+            <span th:text="${pedido.motivoCancelamento}"></span></span>
+    </p>
+    <div th:replace="~{fragments :: mensagens}"></div>
+
+    <div class="cartao">
+        <h2>Itens (relação N x N entre pedido e produto)</h2>
+        <div class="rolagem">
+            <table>
+                <thead><tr><th>SKU</th><th>Produto</th><th class="n">Quantidade</th><th class="n">Preço unit.</th>
+                    <th class="n">Subtotal</th><th class="n">Estoque hoje</th><th></th></tr></thead>
+                <tbody>
+                <tr th:each="i : ${itens}">
+                    <td th:text="${i.produto.sku}"></td>
+                    <td th:text="${i.produto.descricao}"></td>
+                    <td class="n" th:text="${@fmt.num(i.quantidade)}"></td>
+                    <td class="n" th:text="${@fmt.moeda(i.precoUnitario)}"></td>
+                    <td class="n" th:text="${@fmt.moeda(i.subtotal)}"></td>
+                    <td class="n"><span th:text="${@fmt.num(i.produto.estoque)}"
+                              th:class="${pedido.orcamento and i.quantidade > i.produto.estoque} ? 'tag vermelho' : ''"></span></td>
+                    <td class="n">
+                        <form class="inline" th:if="${pedido.orcamento}" method="post"
+                              th:action="@{/pedidos/{id}/itens/{item}/excluir(id=${pedido.id},item=${i.id})}">
+                            <button class="botao perigo mini" type="submit">Remover</button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+                <tfoot><tr><th colspan="4" class="n">Total (calculado pela trigger)</th>
+                    <th class="n" th:text="${@fmt.moeda(pedido.valorTotal)}"></th><th colspan="2"></th></tr></tfoot>
+            </table>
+            <div class="vazio" th:if="${#lists.isEmpty(itens)}">Nenhum item ainda.</div>
+        </div>
+
+        <form class="barra" style="margin-top:16px" th:if="${pedido.orcamento}" method="post"
+              th:action="@{/pedidos/{id}/itens(id=${pedido.id})}">
+            <label>Produto (se já estiver no pedido, atualiza)
+                <select name="produtoId" required style="min-width:320px">
+                    <option value="">Escolha...</option>
+                    <option th:each="p : ${produtos}" th:value="${p.id}"
+                            th:text="${p.descricao} + ' · ' + ${@fmt.moeda(p.preco)} + ' · estoque ' + ${@fmt.num(p.estoque)}"></option>
+                </select>
+            </label>
+            <label>Quantidade <input type="number" name="quantidade" min="1" required style="min-width:110px"></label>
+            <label>Preço unit. (vazio = tabela) <input type="number" name="precoUnitario" step="0.01" min="0" style="min-width:130px"></label>
+            <button class="botao" type="submit">Incluir / atualizar item</button>
+        </form>
+    </div>
+
+    <div class="grade2">
+        <div class="cartao" th:if="${pedido.orcamento and eu.gestor}">
+            <h2>Faturar</h2>
+            <p class="sub">Chama a procedure <code>sp_faturar_pedido</code>: confere o estoque de todos os itens e, se der, vira venda.</p>
+            <form class="barra" method="post" th:action="@{/pedidos/{id}/faturar(id=${pedido.id})}">
+                <label>Data do faturamento (vazio = hoje) <input type="date" name="data"></label>
+                <button class="botao" type="submit">Faturar pedido</button>
+            </form>
+        </div>
+        <div class="cartao" th:if="${pedido.orcamento and !eu.gestor}">
+            <h2>Faturar</h2>
+            <p class="sub">O faturamento é feito pelo gestor.</p>
+        </div>
+
+        <div class="cartao" th:if="${!pedido.cancelado and (pedido.orcamento or eu.gestor)}">
+            <h2>Cancelar</h2>
+            <p class="sub">Chama a procedure <code>sp_cancelar_pedido</code>. Se já era venda, o estoque volta.</p>
+            <form class="barra" method="post" th:action="@{/pedidos/{id}/cancelar(id=${pedido.id})}"
+                  onsubmit="return confirm('Cancelar este pedido?')">
+                <label>Motivo
+                    <select name="motivo" required>
+                        <option value="">Escolha...</option>
+                        <option>Preço acima do concorrente</option>
+                        <option>Prazo de entrega longo</option>
+                        <option>Fechou com outro fornecedor</option>
+                        <option>Produto sem estoque</option>
+                        <option>Projeto do cliente adiado</option>
+                        <option>Cliente não respondeu</option>
+                    </select>
+                </label>
+                <button class="botao perigo" type="submit">Cancelar pedido</button>
+            </form>
+        </div>
+
+        <div class="cartao">
+            <h2>Observação</h2>
+            <form class="barra" method="post" th:action="@{/pedidos/{id}/observacao(id=${pedido.id})}">
+                <label style="flex:1"><input type="text" name="observacao" maxlength="300" th:value="${pedido.observacao}"></label>
+                <button class="botao claro" type="submit">Salvar</button>
+            </form>
+            <form th:if="${pedido.orcamento}" method="post" th:action="@{/pedidos/{id}/excluir(id=${pedido.id})}"
+                  onsubmit="return confirm('Excluir este orçamento e os itens dele?')">
+                <button class="botao perigo mini" type="submit">Excluir orçamento</button>
+            </form>
+        </div>
+    </div>
+</main>
+</body>
+</html>

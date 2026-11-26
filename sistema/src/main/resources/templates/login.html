@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Entrar')}"></head>
+<body class="fora">
+<div class="caixa">
+    <h1>Hub Comercial</h1>
+    <p class="sub" th:text="${empresa}">Empresa</p>
+
+    <div class="aviso ok" th:if="${ok}" th:text="${ok}"></div>
+    <div class="aviso ok" th:if="${param.saiu}">Você saiu do sistema.</div>
+    <div class="aviso erro" th:if="${param.erro}">Login ou senha inválidos, ou o seu cadastro ainda não foi liberado pelo gestor.</div>
+
+    <form th:action="@{/login}" method="post">
+        <label>Login <input type="text" name="username" autofocus required></label>
+        <label>Senha <input type="password" name="password" required></label>
+        <button class="botao" type="submit">Entrar</button>
+    </form>
+    <div class="links">
+        <a th:href="@{/cadastro}">Cadastre-se</a>
+        <a th:href="@{/esqueci-senha}">Esqueci a senha</a>
+    </div>
+    <div class="dica">
+        Acessos de teste (senha <b>123456</b>):<br>
+        <b>gestor</b> vê tudo · <b>ana</b>, <b>bruno</b>, <b>carla</b>… veem só a própria carteira
+    </div>
+</div>
+</body>
+</html>
